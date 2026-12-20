@@ -1,3 +1,4 @@
+import { taxaEvellyn, dividirFundo } from "./comissoes.mjs";
 // ======================================
 // ISA Finance - Usuário
 // ======================================
@@ -166,7 +167,7 @@ async function carregar(){
         totalPago += docSaque.data().valor || 0;
     });
 
-    const percentualAtual = 12;
+    const percentualAtual = user.uid === config.uidEvellyn ? taxaEvellyn(mes) : 12;
 
     const faltaSeparar = Math.max(
         0,
@@ -175,12 +176,12 @@ async function carregar(){
 
     let saldoMes = 0;
 
-    const metadeFundo = fundoMes / 2;
+    const divisao = dividirFundo(fundoMes, mes);
 
     if (user.uid === config.uidIsaias) {
-        saldoMes = metadeFundo;
+        saldoMes = divisao.isaias;
     } else if (user.uid === config.uidEvellyn) {
-        saldoMes = metadeFundo;
+        saldoMes = divisao.evellyn;
     }
 
     document.getElementById("totalGerado").innerHTML =
@@ -301,7 +302,7 @@ btnSolicitarSaque.addEventListener("click", async () => {
 
         const saldoDisponivel = Math.max(
             0,
-            (fundoMes / 2) - totalSacadoMes
+            (user.uid === config.uidIsaias ? dividirFundo(fundoMes, mes).isaias : user.uid === config.uidEvellyn ? dividirFundo(fundoMes, mes).evellyn : 0) - totalSacadoMes
         );
 
         const saldoCorrigido = Math.round(saldoDisponivel * 100);

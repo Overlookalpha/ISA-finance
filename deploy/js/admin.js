@@ -1,3 +1,4 @@
+import { partilhaEntrada, dividirFundo } from "./comissoes.mjs";
 import { iniciarClientes } from "./clientes.mjs?v=clientes-lista-1";
 import { resolverNomeCliente } from "./clientes-modelo.mjs?v=clientes-lista-1";
 import { iniciarGestao } from "./gestao.mjs?v=estrelas-anuais-1";
@@ -148,11 +149,7 @@ btnSalvar.addEventListener("click", async () => {
 
     try {
 
-        const percentual = 12;
-
-        const valorUsuario = valor * 0.12;
-
-        const valorEmpresa = valor - (valorUsuario * 2);
+        const partes = partilhaEntrada(valor);
 
         // O lançamento e os saldos precisam ser uma única operação: duas
         // entradas salvas ao mesmo tempo não podem sobrescrever os totais.
@@ -174,18 +171,20 @@ btnSalvar.addEventListener("click", async () => {
                 observacao,
                 clienteNome,
                 fundoSeparado: fundoSeparado,
-                percentual: percentual,
-                empresa: valorEmpresa,
-                isaias: valorUsuario,
-                evelyn: valorUsuario,
+                percentual: 12,
+                percentualIsaias: 12,
+                percentualEvellyn: partes.taxa,
+                empresa: partes.empresa,
+                isaias: partes.isaias,
+                evelyn: partes.evellyn,
                 criadoEm: serverTimestamp()
             });
 
             transaction.update(configRef, {
                 totalEntradas: (config.totalEntradas || 0) + valor,
-                empresa: (config.empresa || 0) + valorEmpresa,
-                saldoIsaias: (config.saldoIsaias || 0) + valorUsuario,
-                saldoEvellyn: (config.saldoEvellyn || 0) + valorUsuario
+                empresa: (config.empresa || 0) + partes.empresa,
+                saldoIsaias: (config.saldoIsaias || 0) + partes.isaias,
+                saldoEvellyn: (config.saldoEvellyn || 0) + partes.evellyn
             });
         });
 
@@ -406,21 +405,22 @@ btnAdicionarFundo.addEventListener("click", async () => {
             new Date(Number(ano), Number(mes) - 1, 1)
         );
 
+        const divisao = dividirFundo(valor, mesReferencia.value);
         const novoFundo = (config.fundoSeparado || 0) + valor;
 
         const saldoDisponivelIsaias =
             ((config.saldoDisponivelIsaias || 0) === 0 &&
              (config.saldoDisponivelEvellyn || 0) === 0 &&
              (config.fundoSeparado || 0) > 0)
-                ? (config.fundoSeparado / 2) + (valor / 2)
-                : (config.saldoDisponivelIsaias || 0) + (valor / 2);
+                ? (config.fundoSeparado / 2) + divisao.isaias
+                : (config.saldoDisponivelIsaias || 0) + divisao.isaias;
 
         const saldoDisponivelEvellyn =
             ((config.saldoDisponivelIsaias || 0) === 0 &&
              (config.saldoDisponivelEvellyn || 0) === 0 &&
              (config.fundoSeparado || 0) > 0)
-                ? (config.fundoSeparado / 2) + (valor / 2)
-                : (config.saldoDisponivelEvellyn || 0) + (valor / 2);
+                ? (config.fundoSeparado / 2) + divisao.evellyn
+                : (config.saldoDisponivelEvellyn || 0) + divisao.evellyn;
 
         // Gravar o lançamento do fundo e atualizar a configuração
         // geral não dependem um do outro — rodam em paralelo.
